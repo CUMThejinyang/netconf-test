@@ -1,0 +1,39 @@
+{
+  "name": "netconf-tester",
+  "version": "1.0.0",
+  "description": "NETCONF 设备接口测试工具 — Cherry Studio 风格",
+  "main": "out/main/index.js",
+  "author": "hejinyang",
+  "license": "MIT",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
+    "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
+    "typecheck": "npm run typecheck:node && npm run typecheck:web"
+  },
+  "dependencies": {
+    "@ant-design/icons": "^6.3.2",
+    "@monaco-editor/react": "^4.7.0",
+    "antd": "^6.5.0",
+    "electron-store": "^8.2.0",
+    "fast-xml-parser": "^4.5.0",
+    "monaco-editor": "^0.55.1",
+    "ssh2": "^1.16.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/ssh2": "^1.15.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.0",
+    "electron-vite": "^2.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "styled-components": "^6.1.13",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}

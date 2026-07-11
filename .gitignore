@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+out/
+
+# OS files
+*.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.sublime-*
+
+# ZCode CLI
+.zcode/
+
+# Temp debug files
+monitor.sh
+*.log
