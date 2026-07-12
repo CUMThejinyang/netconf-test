@@ -67,6 +67,10 @@ const api = {
   /** 删除已保存的服务器 */
   deleteServer: (id: number): Promise<void> => ipcRenderer.invoke('netconf:deleteServer', id),
 
+  /** 重置 notconf 容器内 admin 密码为 admin/admin(密码改飞后的救命按钮) */
+  resetDevicePassword: (): Promise<{ ok: boolean; stdout: string; stderr: string }> =>
+    ipcRenderer.invoke('netconf:resetDevicePassword'),
+
   /** 窗口控制(无边框标题栏) */
   windowMinimize: (): void => ipcRenderer.send('window:minimize'),
   windowMaximize: (): void => ipcRenderer.send('window:maximize'),

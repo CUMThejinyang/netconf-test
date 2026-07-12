@@ -11,7 +11,9 @@ import {
   NumberOutlined,
   ThunderboltOutlined,
   DeleteOutlined,
-  HistoryOutlined
+  HistoryOutlined,
+  SafetyOutlined,
+  LoadingOutlined
 } from '@ant-design/icons'
 
 interface ConnectPanelProps {
@@ -196,6 +198,78 @@ const TipBox = styled.div`
   line-height: 1.7;
 `
 
+/* ===== 重置设备密码 Modal ===== */
+const ModalOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fade-in 0.15s ease;
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+`
+
+const ModalCard = styled.div`
+  background: var(--color-background-soft);
+  border: 0.5px solid var(--color-border);
+  border-radius: 16px;
+  padding: 28px;
+  width: 440px;
+  max-width: 90vw;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+`
+
+const ModalTitle = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-1);
+  .anticon { font-size: 18px; color: var(--color-warning, #faad14); }
+`
+
+const ModalBody = styled.div`
+  font-size: 13px;
+  color: var(--color-text-2);
+  line-height: 1.7;
+  code {
+    font-family: var(--code-font-family);
+    background: var(--color-background-mute);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--color-text-1);
+  }
+`
+
+const ModalActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+`
+
+const ResetResult = styled.div<{ $ok?: boolean }>`
+  font-size: 12px;
+  font-family: var(--code-font-family);
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--color-background-mute);
+  border: 0.5px solid var(--color-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  max-height: 160px;
+  overflow-y: auto;
+  color: ${(p) => (p.$ok ? 'var(--color-status-success, #00b96b)' : 'var(--color-error)')};
+`
+
 /* ===== 快速连接区域 ===== */
 const ServerListSection = styled.div`
   display: flex;
@@ -339,6 +413,29 @@ export default function ConnectPanel({
     refreshServers()
   }
 
+  // 重置设备密码
+  const [resetModalOpen, setResetModalOpen] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [resetResult, setResetResult] = useState<{ ok: boolean; text: string } | null>(null)
+
+  const handleResetPassword = async () => {
+    setResetting(true)
+    setResetResult(null)
+    try {
+      const res = await window.netconf.resetDevicePassword()
+      const text = res.stdout || res.stderr || (res.ok ? '已重置' : '无输出')
+      setResetResult({ ok: res.ok, text })
+      if (res.ok) {
+        // 重置成功后把密码框刷回 admin,方便直接重连
+        setPassword('admin')
+      }
+    } catch (e: any) {
+      setResetResult({ ok: false, text: e?.message || String(e) })
+    } finally {
+      setResetting(false)
+    }
+  }
+
   return (
     <Panel>
       <Header>
@@ -383,10 +480,20 @@ export default function ConnectPanel({
 
         <ButtonRow>
           {!connected ? (
-            <button className="btn-primary" onClick={handleConnect} disabled={loading}>
-              <LinkOutlined />
-              {loading ? '连接中…' : '建立连接'}
-            </button>
+            <>
+              <button className="btn-primary" onClick={handleConnect} disabled={loading}>
+                <LinkOutlined />
+                {loading ? '连接中…' : '建立连接'}
+              </button>
+              <button
+                className="btn-default"
+                onClick={() => { setResetResult(null); setResetModalOpen(true) }}
+                title="密码改飞连不上时,一键把容器内 admin 密码重置回 admin/admin"
+              >
+                <SafetyOutlined />
+                重置设备密码
+              </button>
+            </>
           ) : (
             <>
               <button className="btn-danger" onClick={onDisconnect} disabled={loading}>
@@ -457,6 +564,44 @@ export default function ConnectPanel({
         <div>💡 默认参数对应本机 notconf 模拟器(127.0.0.1:830,admin / admin)</div>
         <div>💡 握手成功后,左侧 RPC / 日志 / 能力 图标变为可用</div>
       </TipBox>
+
+      {resetModalOpen && (
+        <ModalOverlay onClick={() => !resetting && setResetModalOpen(false)}>
+          <ModalCard onClick={(e) => e.stopPropagation()}>
+            <ModalTitle>
+              <SafetyOutlined />
+              重置设备密码
+            </ModalTitle>
+            <ModalBody>
+              将通过 WSL 执行容器内 <code>reset-pw.py</code>,把 notconf 的 <code>admin</code> 密码重置为 <code>admin/admin</code>。
+              <br />
+              适用于改密码后失联的场景。重置成功后密码框会自动刷回 <code>admin</code>,可直接重新连接。
+            </ModalBody>
+
+            {resetResult && (
+              <ResetResult $ok={resetResult.ok}>
+                {resetResult.ok ? '✓ ' : '✗ '}
+                {resetResult.text}
+              </ResetResult>
+            )}
+
+            <ModalActions>
+              <button
+                className="btn-default"
+                onClick={() => setResetModalOpen(false)}
+                disabled={resetting}
+              >
+                {resetResult?.ok ? '关闭' : '取消'}
+              </button>
+              {!resetResult?.ok && (
+                <button className="btn-primary" onClick={handleResetPassword} disabled={resetting}>
+                  {resetting ? <><LoadingOutlined /> 重置中…</> : <><SafetyOutlined /> 确认重置</>}
+                </button>
+              )}
+            </ModalActions>
+          </ModalCard>
+        </ModalOverlay>
+      )}
     </Panel>
   )
 }

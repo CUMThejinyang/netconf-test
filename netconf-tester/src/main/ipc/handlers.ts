@@ -3,6 +3,7 @@
  */
 
 import { ipcMain, type BrowserWindow } from 'electron'
+import { execFile } from 'node:child_process'
 import { NetconfClient, type RpcLogEntry, type ConnectOptions } from '../netconf/client'
 import {
   initDatabase,
@@ -177,6 +178,27 @@ function registerNetconfIpc(): void {
   // 删除服务器
   ipcMain.handle('netconf:deleteServer', (_event, id: number) => {
     deleteServer(id)
+  })
+
+  // 重置 notconf 容器内 admin 密码为 admin/admin
+  // 通过 WSL 调用容器里的 reset-pw.py,改完即可用默认密码重新连接
+  ipcMain.handle('netconf:resetDevicePassword', async () => {
+    return new Promise<{ ok: boolean; stdout: string; stderr: string }>((resolve) => {
+      // wsl -e bash -c "docker exec notconf python3 /yang-modules/reset-pw.py"
+      execFile(
+        'wsl',
+        ['-e', 'bash', '-c', 'docker exec notconf python3 /yang-modules/reset-pw.py'],
+        { timeout: 30000, windowsHide: true },
+        (err, stdout, stderr) => {
+          const out = (stdout || '').trim()
+          const errOut = (stderr || '').trim()
+          // reset-pw.py 正常退出且输出含"已重置"即视为成功;
+          // 即使脚本末尾有非致命报错(如 value 属性兼容问题),只要密码已写入就判成功
+          const success = !err || out.includes('已重置')
+          resolve({ ok: success, stdout: out, stderr: errOut })
+        }
+      )
+    })
   })
 }
 
